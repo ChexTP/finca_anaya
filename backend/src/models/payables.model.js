@@ -141,7 +141,20 @@ export const findPayableById = async (id) => {
     SELECT
       accounts_payable_payments.*,
       payment_methods.name AS payment_method_name,
-      users.name AS registered_by_name
+      users.name AS registered_by_name,
+      COALESCE((
+        SELECT json_agg(json_build_object(
+          'previous_amount', adjustment.previous_amount,
+          'corrected_amount', adjustment.corrected_amount,
+          'reason', adjustment.reason,
+          'edited_by_name', editor.name,
+          'edited_at', adjustment.edited_at
+        ) ORDER BY adjustment.edited_at, adjustment.id)
+        FROM payable_payment_adjustments adjustment
+        LEFT JOIN users editor ON editor.id = adjustment.edited_by
+        WHERE adjustment.payment_id = accounts_payable_payments.id
+          AND adjustment.payable_id = accounts_payable_payments.payable_id
+      ), '[]'::json) AS adjustments
     FROM accounts_payable_payments
     LEFT JOIN payment_methods ON payment_methods.id = accounts_payable_payments.payment_method_id
     LEFT JOIN users ON users.id = accounts_payable_payments.registered_by
@@ -330,6 +343,59 @@ export const createPayable = async ({
 
     await client.query("COMMIT");
     return payable;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export const correctPayablePayment = async ({ payableId, paymentId, amount, reason, editedBy, expectedAmount }) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const account = await client.query("SELECT * FROM accounts_payable WHERE id = $1 FOR UPDATE", [payableId]);
+    const payable = account.rows[0];
+    if (!payable) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    const result = await client.query(
+      "SELECT * FROM accounts_payable_payments WHERE id = $1 AND payable_id = $2 FOR UPDATE", [paymentId, payableId]
+    );
+    const payment = result.rows[0];
+    if (!payment) {
+      await client.query("ROLLBACK");
+      return { paymentNotFound: true };
+    }
+    const cents = (value) => Math.round(Number(value) * 100);
+    const previous = cents(payment.amount);
+    if (previous !== cents(expectedAmount)) {
+      await client.query("ROLLBACK");
+      return { stalePayment: true };
+    }
+    const corrected = cents(amount);
+    const paid = cents(payable.amount_paid);
+    const total = cents(payable.total);
+    // Keep any legacy payments not itemized in the ledger; change only this payment's difference.
+    const nextPaid = paid - previous + corrected;
+    if (paid < previous || nextPaid < 0 || nextPaid > total) {
+      await client.query("ROLLBACK");
+      return { invalidBalance: true };
+    }
+    if (previous !== corrected) {
+      await client.query("UPDATE accounts_payable_payments SET amount = $1 WHERE id = $2 AND payable_id = $3", [amount, paymentId, payableId]);
+      await client.query(`INSERT INTO payable_payment_adjustments
+        (payable_id, payment_id, previous_amount, corrected_amount, reason, edited_by)
+        VALUES ($1, $2, $3, $4, $5, $6)`, [payableId, paymentId, payment.amount, amount, reason, editedBy]);
+      await client.query(`UPDATE accounts_payable
+        SET amount_paid = $1, balance_due = $2, status = $3,
+          due_date = CASE WHEN $2::numeric = 0 THEN NULL ELSE due_date END, updated_at = NOW()
+        WHERE id = $4`, [nextPaid / 100, (total - nextPaid) / 100, nextPaid === total ? "pagada" : nextPaid > 0 ? "pago_parcial" : "pendiente", payableId]);
+    }
+    await client.query("COMMIT");
+    return { corrected: true };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

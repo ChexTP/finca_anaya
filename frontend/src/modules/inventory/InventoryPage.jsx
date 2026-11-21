@@ -2,6 +2,7 @@ import { Edit3, FileText, RefreshCw, Save, Send, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import EmptyState from "../../components/EmptyState";
+import PayablePaymentEditor from "../../components/PayablePaymentEditor";
 import StatusBadge from "../../components/StatusBadge";
 import { useAuth } from "../../context/AuthContext";
 import { apiRequest } from "../../utils/api";
@@ -442,6 +443,7 @@ const InventoryPage = ({ mode = "inventory" }) => {
   const [purchaseOrderStatusFilter, setPurchaseOrderStatusFilter] = useState("pendientes");
   const [purchaseOrderSearch, setPurchaseOrderSearch] = useState("");
   const [paymentOrder, setPaymentOrder] = useState(null);
+  const [paymentCorrectionOrder, setPaymentCorrectionOrder] = useState(null);
   const [purchaseOrderEditForm, setPurchaseOrderEditForm] = useState(null);
   const [paymentForm, setPaymentForm] = useState({
     amount: "",
@@ -714,6 +716,15 @@ const InventoryPage = ({ mode = "inventory" }) => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const openPaymentCorrection = async (order) => {
+    if (user?.role !== "admin") return;
+    setSaving(true); setError("");
+    try {
+      setPaymentCorrectionOrder(await apiRequest(`/payables/${order.id}`));
+    } catch (requestError) { setError(requestError.message); }
+    finally { setSaving(false); }
   };
 
   const openPurchaseOrderEdit = async (order) => {
@@ -2622,6 +2633,7 @@ const InventoryPage = ({ mode = "inventory" }) => {
                               </button>
                             </>
                           )}
+                          {user?.role === "admin" && payments.length > 0 && <button className="inline-flex items-center gap-1 rounded border border-amber-300 px-3 py-1 text-xs font-semibold text-amber-800 disabled:opacity-60" type="button" disabled={saving} onClick={() => openPaymentCorrection(order)}><Edit3 size={14} /> Editar abonos</button>}
                           <button
                             className="inline-flex items-center gap-1 rounded border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             type="button"
@@ -3225,6 +3237,12 @@ const InventoryPage = ({ mode = "inventory" }) => {
           </div>
         </div>
       )}
+
+      {user?.role === "admin" && paymentCorrectionOrder && <PayablePaymentEditor order={paymentCorrectionOrder} onClose={() => setPaymentCorrectionOrder(null)} onSaved={(order) => {
+        setPaymentCorrectionOrder(order);
+        setPurchaseOrders((orders) => orders.map((item) => Number(item.id) === Number(order.id) ? order : item));
+        setMessage("Abono corregido. El valor pagado y el saldo fueron actualizados.");
+      }} />}
 
       {paymentOrder && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/40 p-4">

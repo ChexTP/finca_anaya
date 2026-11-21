@@ -5,6 +5,7 @@ import {
   findPayableCategoryById,
   createPayable,
   registerPayablePayment,
+  correctPayablePayment,
   updatePurchaseOrderDocument,
 } from "../models/payables.model.js";
 import { findSupplierById } from "../models/suppliers.model.js";
@@ -245,6 +246,32 @@ export const postPayable = async (req, res) => {
       message: "Error al crear cuenta por pagar",
       error: error.message,
     });
+  }
+};
+
+export const putPayablePayment = async (req, res) => {
+  if (req.user?.role !== "admin") return res.status(403).json({ message: "Solo administrador puede corregir abonos" });
+  const body = req.body || {};
+  const amount = toNumber(body.amount);
+  const expectedAmount = toNumber(body.expectedAmount);
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (!["number", "string"].includes(typeof body.amount) || !Number.isFinite(amount) || amount <= 0 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.00001) {
+    return res.status(400).json({ message: "Ingrese un importe mayor a cero con maximo dos decimales" });
+  }
+  if (!reason) return res.status(400).json({ message: "Indique el motivo de la correccion" });
+  if (!Number.isFinite(expectedAmount) || expectedAmount <= 0) return res.status(400).json({ message: "Actualice el abono antes de corregirlo" });
+  if (![req.params.id, req.params.paymentId].every((id) => /^\d+$/.test(String(id)) && Number(id) > 0 && Number.isSafeInteger(Number(id)))) {
+    return res.status(400).json({ message: "Orden o abono no valido" });
+  }
+  try {
+    const result = await correctPayablePayment({ payableId: req.params.id, paymentId: req.params.paymentId, amount, reason, editedBy: req.user.id, expectedAmount });
+    if (!result || result.paymentNotFound) return res.status(404).json({ message: "Orden o abono no encontrado" });
+    if (result.stalePayment) return res.status(409).json({ message: "Este abono ya fue modificado. Cierre la ventana y vuelva a abrirla para ver el importe actual." });
+    if (result.invalidBalance) return res.status(409).json({ message: "El importe supera el total de la orden o el saldo registrado es inconsistente. Actualice y revise los pagos." });
+    const payable = await findPayableById(req.params.id);
+    return res.json({ message: "Abono corregido y saldo actualizado", data: payable });
+  } catch (error) {
+    return res.status(500).json({ message: "Error al corregir el abono", error: error.message });
   }
 };
 
