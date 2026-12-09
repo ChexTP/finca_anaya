@@ -5,10 +5,10 @@ import { pool } from "../src/db.js";
 import { exportBackupModule } from "../src/models/backups.model.js";
 import { buildQuoteDocument } from "../src/models/documents.model.js";
 
-const terms = { company: "Asociacion Huila Coffee Farmers", taxId: "901847571", beneficiaryTaxId: "901.729.179", bankDetails: "Cuenta bancaria", packaging: "Al vacio", advance: "30%" };
+const terms = { company: "Asociacion Huila Coffee Farmers", taxId: "901847571", beneficiaryTaxId: "901.729.179", bankDetails: "Cuenta bancaria", bankCountry: "Colombia", bankName: "Banco", swiftCode: "SWIFT", accountNumber: "123456789", beneficiaryName: "Beneficiario", packaging: "Al vacio", advance: "30%" };
 
 test("omite identificacion del emisor sin alterar otros terminos ni el original", () => {
-  assert.deepEqual(withoutIssuerIdentity(terms), { beneficiaryTaxId: "901.729.179", bankDetails: "Cuenta bancaria", packaging: "Al vacio", advance: "30%" });
+  assert.deepEqual(withoutIssuerIdentity(terms), { packaging: "Al vacio", advance: "30%" });
   assert.equal(terms.taxId, "901847571");
   assert.deepEqual(withoutIssuerIdentity(null), {});
 });
@@ -27,11 +27,15 @@ test("exportaciones CSV/PDF y documentos antiguos no exponen la identidad retira
       const exported = await exportBackupModule({ moduleName: "quotes", exportedBy: 1, format });
       assert.equal(exported[0].quote_terms.taxId, undefined);
       assert.equal(exported[0].quote_terms.company, undefined);
+      assert.equal(exported[0].quote_terms.bankDetails, undefined);
+      assert.equal(exported[0].quote_terms.accountNumber, undefined);
       assert.equal(exported[0].quote_terms.packaging, "Al vacio");
     }
     const document = await buildQuoteDocument(1);
     assert.equal(document.terms.company, undefined);
     assert.equal(document.terms.taxId, undefined);
+    assert.equal(document.terms.bankDetails, undefined);
+    assert.equal(document.terms.accountNumber, undefined);
     assert.equal(document.client.documentNumber, "900555777");
     assert.equal(document.notes, "Nota cliente");
     assert.equal(row.quote_terms, terms);

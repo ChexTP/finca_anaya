@@ -4,7 +4,6 @@ export const companyBrand = {
   phone: "+57 320 6083481",
   email: "contabilidad@anayafarm.com / contact@anayafarm.com",
   instagram: "@fincaanaya",
-  bankDetails: "Bancolombia - Ahorros - 453 0000 6876",
   logo: "/logos/anaya-logo-mark.png",
   printableLogo: "/logos/anaya-logo-mark.png",
 };

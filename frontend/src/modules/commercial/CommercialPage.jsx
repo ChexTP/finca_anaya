@@ -33,13 +33,6 @@ const defaultQuoteTerms = {
   deliveryTerms: "",
   packaging: "Bolsa y tula tradicional",
   paymentTerms: "Consignacion nacional",
-  bankDetails: "Bancolombia - Ahorros - 453 0000 6876",
-  bankCountry: "Colombia",
-  bankName: "Bancolombia",
-  swiftCode: "COLOCOBM",
-  accountNumber: "453-000054-46 (Savings Account)",
-  beneficiaryName: "GLOBOX SAS",
-  beneficiaryTaxId: "901.729.179",
   ...defaultCommercialPricing,
 };
 
@@ -2126,15 +2119,6 @@ const CommercialPage = () => {
                     onChange={(event) => updateQuoteTerm("paymentTerms", event.target.value)}
                   />
                 </label>
-                <label className={`${termLabelClass} md:col-span-2`}>
-                  Datos bancarios
-                  <input
-                    className={termInputClass}
-                    placeholder="Datos bancarios"
-                    value={quoteForm.terms.bankDetails}
-                    onChange={(event) => updateQuoteTerm("bankDetails", event.target.value)}
-                  />
-                </label>
                 <label className={termLabelClass}>
                   Costo trilla / mill COP
                   <input className={termInputClass} type="number" min="0" value={quoteForm.terms.millCostCop ?? fixedCommercialCosts.millCostCop} onChange={(event) => updateQuoteTerm("millCostCop", event.target.value)} />
@@ -2697,15 +2681,6 @@ const CommercialPage = () => {
                         placeholder="Condicion de pago"
                         value={priceListForm.terms.paymentTerms}
                         onChange={(event) => updatePriceListTerm("paymentTerms", event.target.value)}
-                      />
-                    </label>
-                    <label className={`${termLabelClass} md:col-span-2`}>
-                      Datos bancarios
-                      <input
-                        className={termInputClass}
-                        placeholder="Datos bancarios"
-                        value={priceListForm.terms.bankDetails}
-                        onChange={(event) => updatePriceListTerm("bankDetails", event.target.value)}
                       />
                     </label>
                     <label className={termLabelClass}>

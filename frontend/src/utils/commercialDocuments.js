@@ -168,7 +168,6 @@ const englishTermTranslations = {
   "Sacos x 70 Kg + bolsa": "70 Kg sacks + bag",
   "Sacos x 35 Kg + bolsa": "35 Kg sacks + bag",
   "Consignacion nacional": "National bank transfer",
-  "Bancolombia - Ahorros - 453 0000 6876": "Bancolombia - Savings - 453 0000 6876",
 };
 
 const formatTermValue = (value, fallback, language) => {
@@ -212,21 +211,10 @@ const formatItemUnitPrice = (currency, item) => {
   return `${formatDocumentMoney(currency, item.unitPrice)} ${suffix}`;
 };
 
-const getBankRows = (terms, text, language) => {
-  if (language === "en") {
-    return [
-      ["Bank Country", terms.bankCountry || "Colombia"],
-      ["Bank Name (Beneficiary)", terms.bankName || "Bancolombia"],
-      ["SWIFT Code", terms.swiftCode || "COLOCOBM"],
-      ["Account Number", terms.accountNumber || "453-000054-46 (Savings Account)"],
-      ["Beneficiary Name", terms.beneficiaryName || "GLOBOX SAS"],
-      ["Tax ID (Liendre)", terms.beneficiaryTaxId || "901.729.179"],
-    ];
-  }
-
+const getPaymentRows = (terms, text, language) => {
+  if (language === "en") return [];
   return [
     [text.payment, terms.paymentTerms || "Consignacion nacional"],
-    [text.bankDetails, terms.bankDetails || "Bancolombia - Ahorros - 453 0000 6876"],
   ];
 };
 
@@ -383,7 +371,7 @@ export const buildCommercialDocumentHtml = (document, { language = "es" } = {}) 
               <tr><td>${text.standard}:</td><td>${escapeHtml(formatTermValue(terms.qualityRule || terms.standard, defaultTerms.standard, language))}</td></tr>
               <tr><td>${text.delivery}:</td><td>${escapeHtml(formatTermValue(terms.deliveryTerms, defaultTerms.delivery, language))}</td></tr>
               <tr><td>${text.packaging}:</td><td>${escapeHtml(formatTermValue(terms.packaging, defaultTerms.packaging, language))}</td></tr>
-              ${getBankRows(terms, text, language).map(([label, value]) => `<tr><td>${escapeHtml(label)}:</td><td>${escapeHtml(formatTermValue(value, value, language))}</td></tr>`).join("")}
+              ${getPaymentRows(terms, text, language).map(([label, value]) => `<tr><td>${escapeHtml(label)}:</td><td>${escapeHtml(formatTermValue(value, value, language))}</td></tr>`).join("")}
             </tbody>
           </table>
         </section>
@@ -517,7 +505,7 @@ export const buildPriceListDocumentHtml = ({ client, currency = "COP", language 
               <tr><td>${text.standard}:</td><td>${escapeHtml(formatTermValue(terms.qualityRule || terms.standard, defaultQuoteTerms[language]?.standard || defaultQuoteTerms.es.standard, language))}</td></tr>
               <tr><td>${text.delivery}:</td><td>${escapeHtml(formatTermValue(terms.deliveryTerms, defaultQuoteTerms[language]?.delivery || defaultQuoteTerms.es.delivery, language))}</td></tr>
               <tr><td>${text.packaging}:</td><td>${escapeHtml(formatTermValue(terms.packaging, defaultQuoteTerms[language]?.packaging || defaultQuoteTerms.es.packaging, language))}</td></tr>
-              ${getBankRows(terms, text, language).map(([label, value]) => `<tr><td>${escapeHtml(label)}:</td><td>${escapeHtml(formatTermValue(value, value, language))}</td></tr>`).join("")}
+              ${getPaymentRows(terms, text, language).map(([label, value]) => `<tr><td>${escapeHtml(label)}:</td><td>${escapeHtml(formatTermValue(value, value, language))}</td></tr>`).join("")}
             </tbody>
           </table>
         </section>
