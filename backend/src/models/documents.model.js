@@ -1,5 +1,6 @@
 import { findQuoteById } from "./quotes.model.js";
 import { findSaleById } from "./sales.model.js";
+import { withoutIssuerIdentity } from "../utils/documentIssuer.js";
 
 const companyInfo = {
   name: "Finca Anaya",
@@ -73,7 +74,7 @@ export const buildQuoteDocument = async (id) => {
     terms: {
       paymentTerms: quote.payment_terms,
       deliveryTerms: quote.delivery_terms,
-      ...(quote.quote_terms || {}),
+      ...withoutIssuerIdentity(quote.quote_terms),
     },
     items: documentItems,
     totals: {

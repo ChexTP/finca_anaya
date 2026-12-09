@@ -287,7 +287,7 @@ const printRows = ({ title, headers, rows, summary }) => {
           </div>
           <div class="company">
             <img class="logo" src="${getPrintableLogo()}" alt="Anaya Coffee" />
-            <p><strong>${companyBrand.legalName}</strong></p>
+            <p><strong>${companyBrand.name}</strong></p>
           </div>
         </header>
         <table>

@@ -316,7 +316,7 @@ export const buildWarehouseOrderHtml = (sale) => {
           </div>
           <div>
             <img class="logo" src="${getPrintableLogo()}" alt="Anaya Coffee" />
-            <p><strong>${companyBrand.legalName}</strong></p>
+            <p><strong>${companyBrand.name}</strong></p>
           </div>
         </header>
 

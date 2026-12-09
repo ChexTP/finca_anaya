@@ -34,8 +34,6 @@ const defaultQuoteTerms = {
   packaging: "Bolsa y tula tradicional",
   paymentTerms: "Consignacion nacional",
   bankDetails: "Bancolombia - Ahorros - 453 0000 6876",
-  company: "Asociación Huila Coffee Farmers",
-  taxId: "901847571",
   bankCountry: "Colombia",
   bankName: "Bancolombia",
   swiftCode: "COLOCOBM",
@@ -2138,24 +2136,6 @@ const CommercialPage = () => {
                   />
                 </label>
                 <label className={termLabelClass}>
-                  Empresa
-                  <input
-                    className={termInputClass}
-                    placeholder="Empresa"
-                    value={quoteForm.terms.company}
-                    onChange={(event) => updateQuoteTerm("company", event.target.value)}
-                  />
-                </label>
-                <label className={termLabelClass}>
-                  Nit
-                  <input
-                    className={termInputClass}
-                    placeholder="Nit"
-                    value={quoteForm.terms.taxId}
-                    onChange={(event) => updateQuoteTerm("taxId", event.target.value)}
-                  />
-                </label>
-                <label className={termLabelClass}>
                   Costo trilla / mill COP
                   <input className={termInputClass} type="number" min="0" value={quoteForm.terms.millCostCop ?? fixedCommercialCosts.millCostCop} onChange={(event) => updateQuoteTerm("millCostCop", event.target.value)} />
                 </label>
@@ -2726,24 +2706,6 @@ const CommercialPage = () => {
                         placeholder="Datos bancarios"
                         value={priceListForm.terms.bankDetails}
                         onChange={(event) => updatePriceListTerm("bankDetails", event.target.value)}
-                      />
-                    </label>
-                    <label className={termLabelClass}>
-                      Empresa
-                      <input
-                        className={termInputClass}
-                        placeholder="Empresa"
-                        value={priceListForm.terms.company}
-                        onChange={(event) => updatePriceListTerm("company", event.target.value)}
-                      />
-                    </label>
-                    <label className={termLabelClass}>
-                      Nit
-                      <input
-                        className={termInputClass}
-                        placeholder="Nit"
-                        value={priceListForm.terms.taxId}
-                        onChange={(event) => updatePriceListTerm("taxId", event.target.value)}
                       />
                     </label>
                     <label className={termLabelClass}>

@@ -227,8 +227,6 @@ const getBankRows = (terms, text, language) => {
   return [
     [text.payment, terms.paymentTerms || "Consignacion nacional"],
     [text.bankDetails, terms.bankDetails || "Bancolombia - Ahorros - 453 0000 6876"],
-    [text.company, terms.company || "Asociación Huila Coffee Farmers"],
-    [text.taxId, terms.taxId || "901847571"],
   ];
 };
 
@@ -330,8 +328,7 @@ export const buildCommercialDocumentHtml = (document, { language = "es" } = {}) 
             <img class="logo" src="${getPrintableLogo()}" alt="Anaya Coffee" />
           </div>
           <div class="company">
-            <p><strong>${escapeHtml(companyBrand.legalName)}</strong></p>
-            <p>NIT: ${escapeHtml(companyBrand.nit)}</p>
+            <p><strong>${escapeHtml(companyBrand.name)}</strong></p>
             <p>${escapeHtml(companyBrand.address)}</p>
             <p>Tel: ${escapeHtml(companyBrand.phone)}</p>
             <p>Email: ${escapeHtml(companyBrand.email)}</p>
@@ -490,8 +487,7 @@ export const buildPriceListDocumentHtml = ({ client, currency = "COP", language 
         <header>
           <img class="logo" src="${getPrintableLogo()}" alt="Anaya Coffee" />
           <div class="company">
-            <p><strong>${escapeHtml(companyBrand.legalName)}</strong></p>
-            <p>NIT: ${escapeHtml(companyBrand.nit)}</p>
+            <p><strong>${escapeHtml(companyBrand.name)}</strong></p>
             <p>${escapeHtml(companyBrand.address)}</p>
             <p>Tel: ${escapeHtml(companyBrand.phone)}</p>
           </div>

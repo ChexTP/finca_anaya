@@ -208,7 +208,7 @@ const BackupsPage = () => {
               <img class="logo" src="${getPrintableLogo()}" />
               <div>
                 <h1>Backup ${selectedLabel}</h1>
-                <p>${companyBrand.legalName}</p>
+                <p>${companyBrand.name}</p>
                 <p>Generado: ${formatDateTime(new Date())}</p>
               </div>
             </div>

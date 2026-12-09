@@ -329,8 +329,7 @@ export const buildPurchaseOrderHtml = (payable) => {
           <header>
             <img class="logo" src="${getPrintableLogo()}" alt="Anaya Coffee" />
             <div class="company">
-              <p><strong>${escapeHtml(companyBrand.legalName)}</strong></p>
-              <p>NIT: ${escapeHtml(companyBrand.nit)}</p>
+              <p><strong>${escapeHtml(companyBrand.name)}</strong></p>
               <p>${escapeHtml(companyBrand.address)}</p>
               <p>Tel: ${escapeHtml(companyBrand.phone)}</p>
               <p>Email: ${escapeHtml(companyBrand.email)}</p>

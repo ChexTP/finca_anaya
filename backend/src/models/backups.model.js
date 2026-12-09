@@ -1,4 +1,5 @@
 import { pool } from "../db.js";
+import { withoutIssuerIdentity } from "../utils/documentIssuer.js";
 
 const backupQueries = {
   clients: `
@@ -158,7 +159,9 @@ export const exportBackupModule = async ({ moduleName, exportedBy, format = "csv
     [moduleName, format, exportedBy]
   );
 
-  return result.rows;
+  return moduleName === "quotes"
+    ? result.rows.map((row) => ({ ...row, quote_terms: row.quote_terms == null ? row.quote_terms : withoutIssuerIdentity(row.quote_terms) }))
+    : result.rows;
 };
 
 export const listBackupHistory = async () => {
