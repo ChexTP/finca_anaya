@@ -410,7 +410,7 @@ export const buildPurchaseOrderHtml = (payable) => {
               <span>Recibe a satisfaccion / Proveedor</span>
             </div>
             <div class="signature">
-              <strong>ELIANA SOFIA CLAROS MEDINA</strong>
+              <strong>Iván Andrés Salinas Leitón</strong>
               <span>Funcionario autorizado para pago</span>
             </div>
           </div>

@@ -21,4 +21,6 @@ test("marca imprimible sin razon social ni NIT retirados en todas las plantillas
   const purchase = await readFile(new URL("./purchaseOrderDocument.js", import.meta.url), "utf8");
   assert.ok(purchase.includes('"NIT o C.C."'));
   assert.ok(purchase.includes('"supplierDocument"'));
+  assert.ok(purchase.includes("Iv\u00e1n Andr\u00e9s Salinas Leit\u00f3n"));
+  assert.ok(!/ELIANA\s+SOFIA\s+CLAROS\s+MEDINA/i.test(purchase));
 });
