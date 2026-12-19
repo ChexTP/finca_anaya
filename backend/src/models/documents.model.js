@@ -96,6 +96,7 @@ export const buildSaleDocument = async ({ id, includePayments = false }) => {
 
   return {
     documentType: "Venta",
+    pricesCorrected: Boolean(sale.prices_corrected),
     title: "Factura interna de venta",
     code: sale.code,
     externalInvoiceReference: sale.external_invoice_reference,
@@ -131,6 +132,7 @@ export const buildSaleDocument = async ({ id, includePayments = false }) => {
       quantityKg: item.quantity_kg,
       unitPrice: item.unit_price,
       lineTotal: item.line_total,
+      priceBasis: item.price_basis || item.pricing_snapshot?.priceBasis || "kg",
       labReview: {
         humidity: item.sale_humidity_percent,
         aroma: item.sale_lab_aroma,

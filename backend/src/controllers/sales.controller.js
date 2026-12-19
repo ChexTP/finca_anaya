@@ -36,6 +36,41 @@ import {
   findPaymentMethodById,
 } from "../models/lots.model.js";
 import { calculateOperationalKg } from "../utils/coffeeCalculations.js";
+import { correctSalePrices } from "../models/salePrices.model.js";
+
+export const putSalePrices = async (req, res) => {
+  const { items, expectedUpdatedAt, reason } = req.body || {};
+  const validPrice = (value) => typeof value === "number" && Number.isFinite(value)
+    && value >= 0 && value < 1e12 && Number(value.toFixed(2)) === value;
+  if (!Number.isSafeInteger(Number(req.params.id)) || Number(req.params.id) <= 0
+    || !Array.isArray(items) || !items.length || items.length > 500
+    || items.some(item => !item || !Number.isSafeInteger(item.id) || item.id <= 0 || !validPrice(item.unitPrice))
+    || new Set(items.map(item => item.id)).size !== items.length
+    || typeof expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(expectedUpdatedAt))
+    || typeof reason !== "string" || !reason.trim() || reason.length > 2000) {
+    return res.status(400).json({ message: "Revise los precios (maximo dos decimales), los items y el motivo de correccion." });
+  }
+  try {
+    const result = await correctSalePrices({ saleId: Number(req.params.id), items, expectedUpdatedAt,
+      reason: reason.trim(), editedBy: req.user.id });
+    const errors = {
+      notFound: [404, "Venta no encontrada"],
+      invalidStatus: [409, "Solo se pueden corregir precios de ventas despachadas."],
+      staleSale: [409, "La venta cambio mientras la editaba. Cierre y abra nuevamente la ventana."],
+      invalidItems: [400, "Los items no corresponden a la venta completa."],
+      invalidTotal: [400, "El total supera el valor permitido."],
+      belowPaid: [409, "El nuevo total no puede ser menor que los pagos ya registrados. Revise primero los abonos."],
+    };
+    if (result.error) {
+      const [status, message] = errors[result.error];
+      return res.status(status).json({ message });
+    }
+    res.json({ message: "Precios de venta y saldo actualizados", data: result.sale });
+  } catch (error) {
+    logControllerError(req, error, { operation: "correctSalePrices" });
+    res.status(500).json({ message: "Error al corregir los precios de la venta", error: error.message });
+  }
+};
 
 const toNumber = (value) => {
   if (value === undefined || value === null || value === "") {

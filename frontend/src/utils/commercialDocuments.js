@@ -205,10 +205,10 @@ const formatPresentation = ({ productForm, packaging }, language) => {
   return printable([translatedProductForm, translatedPackaging].filter(Boolean).join(" - "));
 };
 
-const formatItemUnitPrice = (currency, item) => {
+const formatItemUnitPrice = (currency, item, formatMoney = formatDocumentMoney) => {
   const basis = item.priceBasis || item.pricingSnapshot?.priceBasis || item.pricing_snapshot?.priceBasis || "kg";
   const suffix = currency === "USD" && basis === "lb" ? "/LB" : "/KG";
-  return `${formatDocumentMoney(currency, item.unitPrice)} ${suffix}`;
+  return `${formatMoney(currency, item.unitPrice)} ${suffix}`;
 };
 
 const getPaymentRows = (terms, text, language) => {
@@ -224,11 +224,15 @@ export const buildCommercialDocumentHtml = (document, { language = "es" } = {}) 
   const currency = document.totals?.currency || "COP";
   const isPriceList = document.documentType === "ListaPrecios";
   const isQuote = document.documentType === "Cotizacion" || document.documentType === "Preventa" || isPriceList;
-  const documentTitle = isPriceList
+  const isCorrectedSale = document.documentType === "Venta" && document.pricesCorrected;
+  const formatMoney = isCorrectedSale
+    ? (unit, value) => `${unit} ${Number(value || 0).toLocaleString("es-CO", { minimumFractionDigits: unit === "USD" ? 2 : 0, maximumFractionDigits: 2 })}`
+    : formatDocumentMoney;
+  const documentTitle = isCorrectedSale ? (language === "en" ? "Sale" : "Venta") : isPriceList
     ? (language === "en" ? "Price list" : "Lista de precios")
     : (language === "en" ? "Quotation" : "Cotización");
-  const showUnitPrice = isQuote;
-  const showQuantityAndTotal = isQuote && !isPriceList;
+  const showUnitPrice = isQuote || isCorrectedSale;
+  const showQuantityAndTotal = (isQuote && !isPriceList) || isCorrectedSale;
   const terms = document.terms || {};
   const rows = document.items
     ?.map((item) => {
@@ -244,12 +248,12 @@ export const buildCommercialDocumentHtml = (document, { language = "es" } = {}) 
           <td><strong>${escapeHtml(presentation)}</strong></td>
           <td>${escapeHtml(printable(description))}</td>
           <td>${escapeHtml(formatCommercialValue(item.processType, language))}</td>
-          ${showUnitPrice ? `<td>${formatItemUnitPrice(currency, item)}</td>` : ""}
+          ${showUnitPrice ? `<td>${formatItemUnitPrice(currency, item, formatMoney)}</td>` : ""}
           ${showQuantityAndTotal ? `<td>${escapeHtml(formatRequestedKg(item.quantityKg, {
             locale: language === "en" ? "en-US" : "es-CO",
             suffix: "",
           }))}</td>` : ""}
-          ${showQuantityAndTotal ? `<td>${formatDocumentMoney(currency, item.lineTotal)}</td>` : ""}
+          ${showQuantityAndTotal ? `<td>${formatMoney(currency, item.lineTotal)}</td>` : ""}
         </tr>
       `;
     })
@@ -335,14 +339,14 @@ export const buildCommercialDocumentHtml = (document, { language = "es" } = {}) 
             ${document.client?.email ? `<p>${escapeHtml(String(document.client.email).toLocaleLowerCase("es-CO"))}</p>` : ""}
           </div>
           <div class="company">
-            <p>${text.date}: ${formatDocumentDate(document.dates?.createdAt)}</p>
+            <p>${isCorrectedSale ? (language === "en" ? "Date" : "Fecha") : text.date}: ${formatDocumentDate(document.dates?.createdAt)}</p>
             ${document.dates?.estimatedDeliveryDate ? `<p>${text.estimatedDeliveryDate}: ${formatDocumentDate(document.dates.estimatedDeliveryDate)}</p>` : ""}
-            <p>${text.quoteCode}: ${escapeHtml(document.code)}</p>
+            <p>${isCorrectedSale ? documentTitle : text.quoteCode}: ${escapeHtml(document.code)}</p>
           </div>
         </section>
 
-        <h1>${isPriceList ? (language === "en" ? "Coffee Price List" : "Lista de precios de café") : text.quote}</h1>
-        <p class="intro">${isPriceList
+        <h1>${isCorrectedSale ? (language === "en" ? "Coffee sale" : "Venta de cafe") : isPriceList ? (language === "en" ? "Coffee Price List" : "Lista de precios de café") : text.quote}</h1>
+        <p class="intro">${isCorrectedSale ? escapeHtml(document.code) : isPriceList
           ? escapeHtml(language === "en" ? "According to your request, we are pleased to present the following coffee price list." : "De acuerdo con su solicitud, presentamos la siguiente lista de precios de café.")
           : text.intro}</p>
 
@@ -377,9 +381,11 @@ export const buildCommercialDocumentHtml = (document, { language = "es" } = {}) 
         </section>
 
         ${showQuantityAndTotal ? `<div class="totals">
-          <p><span>${text.subtotal}</span><span>${formatDocumentMoney(currency, document.totals?.subtotal)}</span></p>
-          <p><span>${text.shipping}</span><span>${formatDocumentMoney(currency, document.totals?.shippingCost)}</span></p>
-          <p class="total"><span>${text.total}</span><span>${formatDocumentMoney(currency, document.totals?.total)}</span></p>
+          <p><span>${text.subtotal}</span><span>${formatMoney(currency, document.totals?.subtotal)}</span></p>
+          <p><span>${text.shipping}</span><span>${formatMoney(currency, document.totals?.shippingCost)}</span></p>
+          <p class="total"><span>${text.total}</span><span>${formatMoney(currency, document.totals?.total)}</span></p>
+          ${isCorrectedSale ? `<p><span>${language === "en" ? "Paid" : "Pagado"}</span><span>${formatMoney(currency, document.totals?.amountPaid)}</span></p>
+          <p class="total"><span>${language === "en" ? "Balance due" : "Saldo pendiente"}</span><span>${formatMoney(currency, document.totals?.balanceDue)}</span></p>` : ""}
         </div>` : ""}
 
         ${
@@ -426,7 +432,8 @@ export const buildCommercialDocumentHtml = (document, { language = "es" } = {}) 
 export const openCommercialDocumentPrint = (document, options = {}) => {
   const language = options.language || "es";
   const isPriceList = document.documentType === "ListaPrecios";
-  const documentName = isPriceList
+  const documentName = document.documentType === "Venta" && document.pricesCorrected
+    ? (language === "en" ? "Sale" : "Venta") : isPriceList
     ? (language === "en" ? "Price list" : "Lista de precios")
     : (language === "en" ? "Quotation" : "Cotización");
 

@@ -208,6 +208,7 @@ export const findSaleById = async (id) => {
     `
     SELECT
       sales.*,
+      EXISTS(SELECT 1 FROM sale_price_adjustments WHERE sale_id = sales.id) AS prices_corrected,
       clients.name AS client_name,
       clients.phone AS client_phone,
       clients.email AS client_email,
@@ -240,6 +241,7 @@ export const findSaleById = async (id) => {
     SELECT
       sale_items.*,
       quote_items.pricing_snapshot AS pricing_snapshot,
+      quote_items.price_basis AS price_basis,
       coffee_lots.code AS lot_code,
       suppliers.name AS supplier_name,
       coffee_types.name AS coffee_type_name,

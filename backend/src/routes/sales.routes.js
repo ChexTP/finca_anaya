@@ -3,6 +3,7 @@ import {
   getSales,
   getSale,
   putSaleCode,
+  putSalePrices,
   postSaleFromQuote,
   postDirectSale,
   putSalePrepared,
@@ -46,6 +47,7 @@ router.delete(
 router.get("/:id", requireAuth, requireRoles("admin", "accounting", "warehouse", "seller", "laboratory", "inventory_viewer"), getSale);
 router.delete("/:id", requireAuth, requireRoles("admin", "inventory_viewer"), deleteSale);
 router.put("/:id/code", requireAuth, requireRoles("admin", "accounting"), putSaleCode);
+router.put("/:id/prices", requireAuth, requireRoles("admin"), putSalePrices);
 router.post(
   "/from-quote/:quoteId",
   requireAuth,

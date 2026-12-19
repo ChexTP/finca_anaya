@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { apiRequest } from "../../utils/api";
 import { openCommercialDocumentPrint } from "../../utils/commercialDocuments";
 import { paymentStatusLabels, saleStatusLabels } from "../../utils/workflow";
+import SalePriceEditor from "./SalePriceEditor";
 
 const formatMoney = (currency, value) => `${currency} ${Number(value || 0).toLocaleString("es-CO")}`;
 
@@ -66,6 +67,8 @@ const SalesHistoryPage = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [receiptPreview, setReceiptPreview] = useState(null);
+  const [priceEditorSale, setPriceEditorSale] = useState(null);
+  const canEditPrices = user?.role === "admin";
   const canEditCodes = ["admin", "accounting"].includes(user?.role);
   const canManagePayments = ["admin", "accounting", "inventory_viewer"].includes(user?.role);
   const canAdjustPaymentRecords = ["admin", "accounting"].includes(user?.role);
@@ -169,6 +172,31 @@ const SalesHistoryPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const openPriceEditor = async (saleId) => {
+    setLoading(true);
+    setError("");
+    setMessage("");
+    try {
+      const sale = await apiRequest(`/sales/${saleId}`);
+      setPriceEditorSale(sale);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const pricesSaved = (updated) => {
+    const { items: correctedItems, ...summary } = updated;
+    setSales(current => current.map(sale => sale.id === updated.id ? { ...sale, ...summary } : sale));
+    setSelectedSale(current => current?.id === updated.id ? {
+      ...current, ...summary,
+      items: current.items.map(item => ({ ...item, ...correctedItems.find(corrected => corrected.id === item.id) })),
+    } : current);
+    setPriceEditorSale(null);
+    setMessage("Precios, total y saldo de la venta actualizados. El PDF de venta ya refleja la correccion.");
   };
 
   const loadSaleDetail = async (saleId) => {
@@ -519,6 +547,12 @@ const SalesHistoryPage = () => {
                                   Editar codigo
                                 </button>
                               )}
+                              {canEditPrices && (
+                                <button type="button" disabled={loading} onClick={() => openPriceEditor(sale.id)}
+                                  className="inline-flex items-center gap-1 rounded border border-amber-300 px-2 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-60">
+                                  <Edit size={14} />Editar precios
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -828,6 +862,10 @@ const SalesHistoryPage = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {priceEditorSale && canEditPrices && (
+        <SalePriceEditor sale={priceEditorSale} onClose={() => setPriceEditorSale(null)} onSaved={pricesSaved} />
       )}
 
       {receiptPreview && (
