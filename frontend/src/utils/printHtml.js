@@ -1,4 +1,4 @@
-import { addPrintAudit } from "./printAudit";
+import { addPrintAudit } from "./printAudit.js";
 
 const showPrintPreview = ({ html, title }) => {
   const existingPreview = document.getElementById("print-preview-overlay");
@@ -89,9 +89,18 @@ export const printHtmlDocument = (html, { title = "Documento", createdBy } = {})
   const fullHtml = auditedHtml.includes("<title>")
     ? auditedHtml
     : auditedHtml.replace("<head>", `<head><title>${title}</title>`);
+  if (typeof window.open !== "function") {
+    showPrintPreview({ html: fullHtml, title });
+    return;
+  }
   const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
-  const tab = window.open(url, "_blank", "noopener,noreferrer");
+  let tab = null;
+  try {
+    tab = window.open(url, "_blank", "noopener,noreferrer");
+  } catch {
+    // Embedded browsers may reject new tabs instead of returning null.
+  }
 
   if (!tab) {
     URL.revokeObjectURL(url);

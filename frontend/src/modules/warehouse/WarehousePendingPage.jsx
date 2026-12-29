@@ -40,7 +40,13 @@ const escapeHtml = (value) => String(value ?? "")
   .replace(/"/g, "&quot;");
 
 const openLoadingDocumentTab = (title) => {
-  const tab = window.open("", "_blank");
+  if (typeof window.open !== "function") return null;
+  let tab = null;
+  try {
+    tab = window.open("", "_blank");
+  } catch {
+    return null;
+  }
 
   if (!tab) return null;
 
